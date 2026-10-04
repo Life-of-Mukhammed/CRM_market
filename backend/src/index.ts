@@ -35,7 +35,7 @@ async function start() {
   });
 
   const allowedOrigins = [
-    process.env.FRONTEND_URL || 'http://localhost:3000',
+    ...(process.env.FRONTEND_URL || '').split(',').map((url) => url.trim()).filter(Boolean),
     'http://localhost:3000',
     'http://localhost:3001',
   ];
