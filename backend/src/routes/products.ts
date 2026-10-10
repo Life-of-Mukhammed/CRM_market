@@ -96,8 +96,8 @@ export async function productRoutes(app: FastifyInstance) {
     if (!image) return reply.status(400).send({ error: 'Расм керак' });
 
     try {
-      const relativeUrl = saveDataUrlImage(image);
-      return { url: `${request.protocol}://${request.headers.host}${relativeUrl}` };
+      const url = await saveDataUrlImage(image);
+      return { url };
     } catch (err: unknown) {
       return reply.status(400).send({ error: (err as Error).message || 'Расмни сақлаб бўлмади' });
     }
