@@ -7,7 +7,7 @@ import { reports } from '@/lib/api';
 import { formatMoney } from '@/lib/utils';
 import {
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip,
-  ResponsiveContainer, BarChart, Bar,
+  ResponsiveContainer, BarChart, Bar, LabelList,
 } from 'recharts';
 import { DashboardStats } from '@/types';
 
@@ -20,13 +20,35 @@ const periodLabels: Record<Period, string> = {
   year: 'Бу йил',
 };
 
+function todayStr() {
+  return new Date().toISOString().split('T')[0];
+}
+
 export default function DirektorDashboard() {
   const [period, setPeriod] = useState<Period>('month');
+  const [customRange, setCustomRange] = useState<{ start: string; end: string } | null>(null);
+  const [showDatePicker, setShowDatePicker] = useState(false);
+  const [draftStart, setDraftStart] = useState(todayStr());
+  const [draftEnd, setDraftEnd] = useState(todayStr());
 
   const { data, isLoading } = useQuery<DashboardStats>({
-    queryKey: ['dashboard', period],
-    queryFn: () => reports.dashboard({ period }).then((r) => r.data),
+    queryKey: customRange ? ['dashboard', 'custom', customRange.start, customRange.end] : ['dashboard', period],
+    queryFn: () =>
+      reports
+        .dashboard(customRange ? { startDate: customRange.start, endDate: customRange.end } : { period })
+        .then((r) => r.data),
   });
+
+  const applyCustomRange = () => {
+    if (!draftStart || !draftEnd || draftStart > draftEnd) return;
+    setCustomRange({ start: draftStart, end: draftEnd });
+    setShowDatePicker(false);
+  };
+
+  const clearCustomRange = () => {
+    setCustomRange(null);
+    setShowDatePicker(false);
+  };
 
   const chartData = data?.chartData || [];
   const topProducts = data?.topProducts || [];
@@ -46,20 +68,70 @@ export default function DirektorDashboard() {
             <h1 className="text-2xl font-black text-gray-900 dark:text-white">Аналитика дашборд</h1>
             <p className="text-gray-500 text-sm mt-1">AYFA дўкон кўрсаткичлари</p>
           </div>
-          <div className="flex gap-1 p-1 bg-gray-100 dark:bg-dark-700 rounded-xl">
-            {(Object.keys(periodLabels) as Period[]).map((p) => (
+          <div className="flex flex-col items-end gap-2">
+            <div className="flex gap-1 p-1 bg-gray-100 dark:bg-dark-700 rounded-xl">
+              {(Object.keys(periodLabels) as Period[]).map((p) => (
+                <button
+                  key={p}
+                  onClick={() => {
+                    setPeriod(p);
+                    setCustomRange(null);
+                    setShowDatePicker(false);
+                  }}
+                  className={`px-3 py-2 rounded-lg text-sm font-semibold transition-all ${
+                    !customRange && period === p
+                      ? 'bg-white dark:bg-dark-800 shadow text-gray-900 dark:text-white'
+                      : 'text-gray-500 hover:text-gray-700 dark:text-gray-400'
+                  }`}
+                >
+                  {periodLabels[p]}
+                </button>
+              ))}
               <button
-                key={p}
-                onClick={() => setPeriod(p)}
-                className={`px-3 py-2 rounded-lg text-sm font-semibold transition-all ${
-                  period === p
+                onClick={() => setShowDatePicker((v) => !v)}
+                className={`px-3 py-2 rounded-lg text-sm font-semibold transition-all flex items-center gap-1 ${
+                  customRange
                     ? 'bg-white dark:bg-dark-800 shadow text-gray-900 dark:text-white'
                     : 'text-gray-500 hover:text-gray-700 dark:text-gray-400'
                 }`}
               >
-                {periodLabels[p]}
+                📅 {customRange ? `${customRange.start} — ${customRange.end}` : 'Сана оралиғи'}
               </button>
-            ))}
+            </div>
+
+            {showDatePicker && (
+              <div className="card p-3 flex flex-wrap items-end gap-2 z-10">
+                <div className="flex flex-col gap-1">
+                  <label className="text-xs text-gray-500 font-medium">Бошланиш</label>
+                  <input
+                    type="date"
+                    value={draftStart}
+                    max={draftEnd}
+                    onChange={(e) => setDraftStart(e.target.value)}
+                    className="input text-sm py-1.5"
+                  />
+                </div>
+                <div className="flex flex-col gap-1">
+                  <label className="text-xs text-gray-500 font-medium">Тугаш</label>
+                  <input
+                    type="date"
+                    value={draftEnd}
+                    min={draftStart}
+                    max={todayStr()}
+                    onChange={(e) => setDraftEnd(e.target.value)}
+                    className="input text-sm py-1.5"
+                  />
+                </div>
+                <button onClick={applyCustomRange} className="btn-primary text-sm px-3 py-1.5">
+                  Қўллаш
+                </button>
+                {customRange && (
+                  <button onClick={clearCustomRange} className="btn-secondary text-sm px-3 py-1.5">
+                    Бекор қилиш
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         </div>
 
@@ -151,8 +223,39 @@ export default function DirektorDashboard() {
                 <XAxis dataKey="date" tick={{ fontSize: 11 }} tickFormatter={(v) => v.split('-').slice(1).join('/')} />
                 <YAxis tick={{ fontSize: 11 }} tickFormatter={formatChartMoney} />
                 <Tooltip formatter={(val: number) => formatMoney(val)} labelStyle={{ fontSize: 12 }} />
-                <Area type="monotone" dataKey="revenue" name="Тушум" stroke="#4a2482" fill="url(#colorRevenue)" strokeWidth={2} />
-                <Area type="monotone" dataKey="profit" name="Фойда" stroke="#d4af37" fill="url(#colorProfit)" strokeWidth={2} />
+                <Area type="monotone" dataKey="revenue" name="Тушум" stroke="#4a2482" fill="url(#colorRevenue)" strokeWidth={2}>
+                  <LabelList
+                    dataKey="revenue"
+                    position="top"
+                    fontSize={9}
+                    fill="#4a2482"
+                    formatter={(val: number) => (val ? formatChartMoney(val) : '')}
+                    content={(props) => {
+                      const { x, y, value, index } = props as { x: number; y: number; value: number; index: number };
+                      if (!value || (index as number) % 5 !== 0) return <></>;
+                      return (
+                        <text x={x} y={(y as number) - 6} fontSize={9} fill="#4a2482" textAnchor="middle" fontWeight={600}>
+                          {formatChartMoney(value)}
+                        </text>
+                      );
+                    }}
+                  />
+                </Area>
+                <Area type="monotone" dataKey="profit" name="Фойда" stroke="#d4af37" fill="url(#colorProfit)" strokeWidth={2}>
+                  <LabelList
+                    dataKey="profit"
+                    position="bottom"
+                    content={(props) => {
+                      const { x, y, value, index } = props as { x: number; y: number; value: number; index: number };
+                      if (!value || (index as number) % 5 !== 0) return <></>;
+                      return (
+                        <text x={x} y={(y as number) + 14} fontSize={9} fill="#b8942e" textAnchor="middle" fontWeight={600}>
+                          {formatChartMoney(value)}
+                        </text>
+                      );
+                    }}
+                  />
+                </Area>
               </AreaChart>
             </ResponsiveContainer>
           </div>
@@ -166,7 +269,16 @@ export default function DirektorDashboard() {
                 <XAxis dataKey="name" tick={{ fontSize: 11 }} />
                 <YAxis tick={{ fontSize: 11 }} tickFormatter={formatChartMoney} />
                 <Tooltip formatter={(val: number) => formatMoney(val)} />
-                <Bar dataKey="revenue" name="Тушум" fill="#4a2482" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="revenue" name="Тушум" fill="#4a2482" radius={[4, 4, 0, 0]}>
+                  <LabelList
+                    dataKey="revenue"
+                    position="top"
+                    fontSize={11}
+                    fontWeight={700}
+                    fill="#4a2482"
+                    formatter={(val: number) => formatChartMoney(val)}
+                  />
+                </Bar>
               </BarChart>
             </ResponsiveContainer>
           </div>

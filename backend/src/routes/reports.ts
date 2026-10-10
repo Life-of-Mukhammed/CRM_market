@@ -6,13 +6,19 @@ import { requireRole } from '../middleware/auth';
 
 export async function reportsRoutes(app: FastifyInstance) {
   app.get('/dashboard', { preHandler: [requireRole('DIREKTOR')] }, async (request) => {
-    const query = request.query as { period?: string };
+    const query = request.query as { period?: string; startDate?: string; endDate?: string };
     const period = query.period || 'month';
 
     const now = new Date();
     const startDate = new Date();
+    let endDate = now;
 
-    if (period === 'today') {
+    if (query.startDate) {
+      startDate.setTime(new Date(query.startDate).getTime());
+      startDate.setHours(0, 0, 0, 0);
+      endDate = query.endDate ? new Date(query.endDate) : now;
+      endDate.setHours(23, 59, 59, 999);
+    } else if (period === 'today') {
       startDate.setHours(0, 0, 0, 0);
     } else if (period === 'week') {
       startDate.setDate(now.getDate() - 7);
@@ -25,8 +31,8 @@ export async function reportsRoutes(app: FastifyInstance) {
     }
 
     const [sales, expenses] = await Promise.all([
-      Sale.find({ createdAt: { $gte: startDate }, status: 'COMPLETED' }).populate('kassir', 'name'),
-      Expense.find({ date: { $gte: startDate } }),
+      Sale.find({ createdAt: { $gte: startDate, $lte: endDate }, status: 'COMPLETED' }).populate('kassir', 'name'),
+      Expense.find({ date: { $gte: startDate, $lte: endDate } }),
     ]);
 
     const productCostMap = new Map<string, number>();
@@ -81,11 +87,15 @@ export async function reportsRoutes(app: FastifyInstance) {
       kassirStats.set(kassir.id, existing);
     }
 
-    // Daily chart data (last 30 days)
+    // Daily chart data across the selected range (capped at 366 days)
     const chartData: Record<string, { date: string; revenue: number; profit: number; count: number }> = {};
-    for (let i = 29; i >= 0; i--) {
-      const date = new Date();
-      date.setDate(date.getDate() - i);
+    const dayCount = Math.min(
+      366,
+      Math.max(1, Math.floor((endDate.getTime() - startDate.getTime()) / (24 * 60 * 60 * 1000)) + 1)
+    );
+    for (let i = 0; i < dayCount; i++) {
+      const date = new Date(startDate);
+      date.setDate(date.getDate() + i);
       const key = date.toISOString().split('T')[0];
       chartData[key] = { date: key, revenue: 0, profit: 0, count: 0 };
     }
