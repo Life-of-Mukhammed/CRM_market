@@ -1,7 +1,7 @@
 import { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { Category } from '../models/Category';
-import { authenticate, requireRole } from '../middleware/auth';
+import { authenticate } from '../middleware/auth';
 
 const categorySchema = z.object({
   name: z.string().min(1),
@@ -13,7 +13,7 @@ export async function categoryRoutes(app: FastifyInstance) {
     return Category.find({ isActive: true }).sort({ name: 1 });
   });
 
-  app.post('/', { preHandler: [requireRole('DIREKTOR')] }, async (request, reply) => {
+  app.post('/', { preHandler: [authenticate] }, async (request, reply) => {
     const parsed = categorySchema.safeParse(request.body);
     if (!parsed.success) return reply.status(400).send({ error: "Нотўғри маълумот" });
 
@@ -28,7 +28,7 @@ export async function categoryRoutes(app: FastifyInstance) {
     }
   });
 
-  app.put('/:id', { preHandler: [requireRole('DIREKTOR')] }, async (request, reply) => {
+  app.put('/:id', { preHandler: [authenticate] }, async (request, reply) => {
     const { id } = request.params as { id: string };
     const parsed = categorySchema.partial().safeParse(request.body);
     if (!parsed.success) return reply.status(400).send({ error: "Нотўғри маълумот" });
@@ -38,7 +38,7 @@ export async function categoryRoutes(app: FastifyInstance) {
     return category;
   });
 
-  app.delete('/:id', { preHandler: [requireRole('DIREKTOR')] }, async (request, reply) => {
+  app.delete('/:id', { preHandler: [authenticate] }, async (request, reply) => {
     const { id } = request.params as { id: string };
     const category = await Category.findByIdAndUpdate(id, { isActive: false }, { new: true });
     if (!category) return reply.status(404).send({ error: 'Категория топилмади' });

@@ -106,9 +106,7 @@ export async function salesRoutes(app: FastifyInstance) {
     const skip = (page - 1) * limit;
 
     const where: Record<string, unknown> = {};
-    if (request.user.role === 'KASSIR') {
-      where.kassir = request.user.userId;
-    } else if (query.kassirId) {
+    if (query.kassirId) {
       where.kassir = query.kassirId;
     }
     if (query.startDate || query.endDate) {
@@ -139,8 +137,6 @@ export async function salesRoutes(app: FastifyInstance) {
       createdAt: { $gte: today, $lt: tomorrow },
       status: 'COMPLETED',
     };
-    if (request.user.role === 'KASSIR') where.kassir = request.user.userId;
-
     const sales = await Sale.find(where).sort({ createdAt: -1 });
 
     const revenue = sales.reduce((sum, s) => sum + s.finalAmount, 0);
@@ -153,10 +149,6 @@ export async function salesRoutes(app: FastifyInstance) {
     const { id } = request.params as { id: string };
     const sale = await Sale.findById(id);
     if (!sale) return reply.status(404).send({ error: 'Сотув топилмади' });
-
-    if (request.user.role === 'KASSIR' && sale.kassir.toString() !== request.user.userId) {
-      return reply.status(403).send({ error: "Рухсат йўқ" });
-    }
 
     await sale.populate('kassir', 'name');
     return sale;

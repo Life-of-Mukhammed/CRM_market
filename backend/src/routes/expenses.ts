@@ -1,7 +1,7 @@
 import { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { Expense } from '../models/Expense';
-import { requireRole } from '../middleware/auth';
+import { authenticate } from '../middleware/auth';
 
 const ExpenseCategories = ['ARENDA', 'KOMMUNAL', 'OYLIK', 'TRANSPORT', 'BOSHQA'] as const;
 
@@ -14,7 +14,7 @@ const expenseSchema = z.object({
 });
 
 export async function expensesRoutes(app: FastifyInstance) {
-  app.get('/', { preHandler: [requireRole('DIREKTOR')] }, async (request) => {
+  app.get('/', { preHandler: [authenticate] }, async (request) => {
     const query = request.query as {
       startDate?: string;
       endDate?: string;
@@ -43,7 +43,7 @@ export async function expensesRoutes(app: FastifyInstance) {
     return { expenses, total, page, limit, totalAmount: totalAmountAgg[0]?.sum || 0 };
   });
 
-  app.post('/', { preHandler: [requireRole('DIREKTOR')] }, async (request, reply) => {
+  app.post('/', { preHandler: [authenticate] }, async (request, reply) => {
     const parsed = expenseSchema.safeParse(request.body);
     if (!parsed.success) return reply.status(400).send({ error: 'Нотўғри маълумот' });
     const data = parsed.data;
@@ -59,7 +59,7 @@ export async function expensesRoutes(app: FastifyInstance) {
     return expense;
   });
 
-  app.put('/:id', { preHandler: [requireRole('DIREKTOR')] }, async (request, reply) => {
+  app.put('/:id', { preHandler: [authenticate] }, async (request, reply) => {
     const { id } = request.params as { id: string };
     const parsed = expenseSchema.partial().safeParse(request.body);
     if (!parsed.success) return reply.status(400).send({ error: 'Нотўғри маълумот' });
@@ -73,7 +73,7 @@ export async function expensesRoutes(app: FastifyInstance) {
     return expense;
   });
 
-  app.delete('/:id', { preHandler: [requireRole('DIREKTOR')] }, async (request, reply) => {
+  app.delete('/:id', { preHandler: [authenticate] }, async (request, reply) => {
     const { id } = request.params as { id: string };
     const expense = await Expense.findByIdAndDelete(id);
     if (!expense) return reply.status(404).send({ error: 'Харажат топилмади' });

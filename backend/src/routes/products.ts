@@ -2,7 +2,7 @@ import { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import mongoose from 'mongoose';
 import { Product } from '../models/Product';
-import { authenticate, requireRole } from '../middleware/auth';
+import { authenticate } from '../middleware/auth';
 import { saveDataUrlImage } from '../utils/uploads';
 
 const categoryLookupStage = {
@@ -91,7 +91,7 @@ export async function productRoutes(app: FastifyInstance) {
     return { products, total, page, limit };
   });
 
-  app.post('/upload-image', { preHandler: [requireRole('DIREKTOR')] }, async (request, reply) => {
+  app.post('/upload-image', { preHandler: [authenticate] }, async (request, reply) => {
     const { image } = request.body as { image?: string };
     if (!image) return reply.status(400).send({ error: 'Расм керак' });
 
@@ -103,7 +103,7 @@ export async function productRoutes(app: FastifyInstance) {
     }
   });
 
-  app.get('/image-search', { preHandler: [requireRole('DIREKTOR')] }, async (request, reply) => {
+  app.get('/image-search', { preHandler: [authenticate] }, async (request, reply) => {
     const { q } = request.query as { q?: string };
     const query = q?.trim();
     if (!query) return reply.status(400).send({ error: 'Қидирув сўзи керак' });
@@ -166,7 +166,7 @@ export async function productRoutes(app: FastifyInstance) {
     return serializeProduct(product);
   });
 
-  app.post('/', { preHandler: [requireRole('DIREKTOR')] }, async (request, reply) => {
+  app.post('/', { preHandler: [authenticate] }, async (request, reply) => {
     const parsed = productSchema.safeParse(request.body);
     if (!parsed.success) return reply.status(400).send({ error: "Нотўғри маълумот" });
 
@@ -185,7 +185,7 @@ export async function productRoutes(app: FastifyInstance) {
     }
   });
 
-  app.put('/:id', { preHandler: [requireRole('DIREKTOR')] }, async (request, reply) => {
+  app.put('/:id', { preHandler: [authenticate] }, async (request, reply) => {
     const { id } = request.params as { id: string };
     const parsed = productSchema.partial().safeParse(request.body);
     if (!parsed.success) return reply.status(400).send({ error: "Нотўғри маълумот" });
@@ -198,7 +198,7 @@ export async function productRoutes(app: FastifyInstance) {
     return product;
   });
 
-  app.delete('/:id', { preHandler: [requireRole('DIREKTOR')] }, async (request, reply) => {
+  app.delete('/:id', { preHandler: [authenticate] }, async (request, reply) => {
     const { id } = request.params as { id: string };
     const product = await Product.findByIdAndUpdate(id, { isActive: false }, { new: true });
     if (!product) return reply.status(404).send({ error: 'Маҳсулот топилмади' });

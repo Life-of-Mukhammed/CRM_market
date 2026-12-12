@@ -2,10 +2,10 @@ import { FastifyInstance } from 'fastify';
 import { Sale } from '../models/Sale';
 import { Product } from '../models/Product';
 import { Expense } from '../models/Expense';
-import { requireRole } from '../middleware/auth';
+import { authenticate } from '../middleware/auth';
 
 export async function reportsRoutes(app: FastifyInstance) {
-  app.get('/dashboard', { preHandler: [requireRole('DIREKTOR')] }, async (request) => {
+  app.get('/dashboard', { preHandler: [authenticate] }, async (request) => {
     const query = request.query as { period?: string; startDate?: string; endDate?: string };
     const period = query.period || 'month';
 

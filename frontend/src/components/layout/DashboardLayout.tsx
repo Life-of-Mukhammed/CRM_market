@@ -4,27 +4,23 @@ import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { getUser, clearAuth } from '@/lib/auth';
 import { getRoleLabel, getRoleBadgeColor } from '@/lib/utils';
-import { User, Role } from '@/types';
+import { User } from '@/types';
 import { cn } from '@/lib/utils';
 
 interface NavItem {
   href: string;
   label: string;
   icon: string;
-  roles: Role[];
 }
 
 const navItems: NavItem[] = [
-  // Kassir
-  { href: '/kassir', label: 'Сотув (POS)', icon: '🛒', roles: ['KASSIR'] },
-  { href: '/kassir/tarix', label: 'Сотув тарихи', icon: '📋', roles: ['KASSIR'] },
-
-  // Direktor
-  { href: '/direktor', label: 'Дашборд', icon: '📈', roles: ['DIREKTOR'] },
-  { href: '/direktor/mahsulotlar', label: 'Маҳсулотлар', icon: '📦', roles: ['DIREKTOR'] },
-  { href: '/direktor/kategoriyalar', label: 'Категориялар', icon: '🏷️', roles: ['DIREKTOR'] },
-  { href: '/direktor/savdo', label: 'Барча савдолар', icon: '💰', roles: ['DIREKTOR'] },
-  { href: '/direktor/xarajatlar', label: 'Харажатлар', icon: '💸', roles: ['DIREKTOR'] },
+  { href: '/kassir', label: 'Сотув (POS)', icon: '🛒' },
+  { href: '/kassir/tarix', label: 'Сотув тарихи', icon: '📋' },
+  { href: '/direktor', label: 'Дашборд', icon: '📈' },
+  { href: '/direktor/mahsulotlar', label: 'Маҳсулотлар', icon: '📦' },
+  { href: '/direktor/kategoriyalar', label: 'Категориялар', icon: '🏷️' },
+  { href: '/direktor/savdo', label: 'Барча савдолар', icon: '💰' },
+  { href: '/direktor/xarajatlar', label: 'Харажатлар', icon: '💸' },
 ];
 
 export function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -45,8 +41,6 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   };
 
   if (!user) return null;
-
-  const userNavItems = navItems.filter((item) => item.roles.includes(user.role));
 
   return (
     <div className="flex h-screen bg-gray-50 dark:bg-dark overflow-hidden">
@@ -79,7 +73,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
 
         {/* Nav */}
         <nav className="flex-1 px-3 py-4 overflow-y-auto space-y-1">
-          {userNavItems.map((item) => {
+          {navItems.map((item) => {
             const isActive = pathname === item.href;
             return (
               <Link
