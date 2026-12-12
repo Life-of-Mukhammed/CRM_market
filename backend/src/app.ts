@@ -11,6 +11,9 @@ import { categoryRoutes } from './routes/categories';
 import { salesRoutes } from './routes/sales';
 import { reportsRoutes } from './routes/reports';
 import { expensesRoutes } from './routes/expenses';
+import { shopRoutes } from './routes/shop';
+import { orderRoutes } from './routes/orders';
+import { settingsRoutes } from './routes/settings';
 
 let appPromise: Promise<FastifyInstance> | null = null;
 
@@ -30,7 +33,10 @@ async function createApp(): Promise<FastifyInstance> {
     throw new Error('JWT_SECRET .env faylida kamida 16 belgidan iborat bo\'lishi kerak.');
   }
 
-  const app = Fastify({ logger: true });
+  // Default 1MB body limit is too small for base64 payment-receipt
+  // screenshots and product PDFs (up to 20MB decoded, ~27MB as base64) sent
+  // as JSON data URLs.
+  const app = Fastify({ logger: true, bodyLimit: 30 * 1024 * 1024 });
 
   await connectDB();
 
@@ -70,6 +76,9 @@ async function createApp(): Promise<FastifyInstance> {
   await app.register(salesRoutes, { prefix: '/api/sales' });
   await app.register(reportsRoutes, { prefix: '/api/reports' });
   await app.register(expensesRoutes, { prefix: '/api/expenses' });
+  await app.register(shopRoutes, { prefix: '/api/shop' });
+  await app.register(orderRoutes, { prefix: '/api/orders' });
+  await app.register(settingsRoutes, { prefix: '/api/settings' });
 
   app.get('/health', async () => ({ status: 'ok', time: new Date().toISOString() }));
 

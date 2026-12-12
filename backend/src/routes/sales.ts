@@ -19,7 +19,7 @@ const createSaleSchema = z.object({
   note: z.string().optional(),
 });
 
-function generateSaleNumber(): string {
+export function generateSaleNumber(): string {
   const date = new Date();
   const y = date.getFullYear().toString().slice(-2);
   const m = String(date.getMonth() + 1).padStart(2, '0');

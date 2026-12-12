@@ -38,6 +38,7 @@ export const products = {
   byBarcode: (barcode: string) => api.get(`/products/barcode/${barcode}`),
   imageSearch: (q: string) => api.get('/products/image-search', { params: { q } }),
   uploadImage: (dataUrl: string) => api.post('/products/upload-image', { image: dataUrl }),
+  uploadPdf: (dataUrl: string) => api.post('/products/upload-pdf', { file: dataUrl }),
   create: (data: Record<string, unknown>) => api.post('/products', data),
   update: (id: string, data: Record<string, unknown>) => api.put(`/products/${id}`, data),
   delete: (id: string) => api.delete(`/products/${id}`),
@@ -59,6 +60,18 @@ export const sales = {
 
 export const reports = {
   dashboard: (params?: Record<string, unknown>) => api.get('/reports/dashboard', { params }),
+};
+
+export const orders = {
+  list: (params?: Record<string, unknown>) => api.get('/orders', { params }),
+  get: (id: string) => api.get(`/orders/${id}`),
+  confirm: (id: string) => api.post(`/orders/${id}/confirm`),
+  reject: (id: string, reason?: string) => api.post(`/orders/${id}/reject`, { reason }),
+};
+
+export const settings = {
+  get: () => api.get('/settings'),
+  update: (data: Record<string, unknown>) => api.put('/settings', data),
 };
 
 export const expenses = {

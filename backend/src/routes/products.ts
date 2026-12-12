@@ -3,7 +3,7 @@ import { z } from 'zod';
 import mongoose from 'mongoose';
 import { Product } from '../models/Product';
 import { authenticate } from '../middleware/auth';
-import { saveDataUrlImage } from '../utils/uploads';
+import { saveDataUrlImage, savePdfFile } from '../utils/uploads';
 
 const categoryLookupStage = {
   $lookup: {
@@ -40,6 +40,8 @@ const productSchema = z.object({
   quantity: z.number().min(0).optional(),
   minAlert: z.number().min(0).optional(),
   unit: z.string().default('дона'),
+  format: z.enum(['PHYSICAL', 'PDF']).optional(),
+  pdfFile: z.string().optional(),
 });
 
 export async function productRoutes(app: FastifyInstance) {
@@ -100,6 +102,18 @@ export async function productRoutes(app: FastifyInstance) {
       return { url };
     } catch (err: unknown) {
       return reply.status(400).send({ error: (err as Error).message || 'Расмни сақлаб бўлмади' });
+    }
+  });
+
+  app.post('/upload-pdf', { preHandler: [authenticate] }, async (request, reply) => {
+    const { file } = request.body as { file?: string };
+    if (!file) return reply.status(400).send({ error: 'Файл керак' });
+
+    try {
+      const url = await savePdfFile(file);
+      return { url };
+    } catch (err: unknown) {
+      return reply.status(400).send({ error: (err as Error).message || 'Файлни сақлаб бўлмади' });
     }
   });
 

@@ -1,6 +1,6 @@
 import { Schema, model, Document, Types } from 'mongoose';
 
-export type PaymentType = 'NAQD' | 'KARTA' | 'ARALASH';
+export type PaymentType = 'NAQD' | 'KARTA' | 'ARALASH' | 'ONLINE';
 export type SaleStatus = 'COMPLETED' | 'CANCELLED';
 
 export interface ISaleItem {
@@ -22,6 +22,7 @@ export interface ISale extends Document {
   paymentType: PaymentType;
   status: SaleStatus;
   note?: string;
+  sourceOrder?: Types.ObjectId;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -46,9 +47,10 @@ const saleSchema = new Schema<ISale>(
     totalAmount: { type: Number, required: true, min: 0 },
     discount: { type: Number, default: 0, min: 0 },
     finalAmount: { type: Number, required: true, min: 0 },
-    paymentType: { type: String, enum: ['NAQD', 'KARTA', 'ARALASH'], required: true },
+    paymentType: { type: String, enum: ['NAQD', 'KARTA', 'ARALASH', 'ONLINE'], required: true },
     status: { type: String, enum: ['COMPLETED', 'CANCELLED'], default: 'COMPLETED' },
     note: { type: String, trim: true },
+    sourceOrder: { type: Schema.Types.ObjectId, ref: 'Order' },
   },
   { timestamps: true }
 );

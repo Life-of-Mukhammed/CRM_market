@@ -1,5 +1,5 @@
 export type Role = 'DIREKTOR' | 'KASSIR';
-export type PaymentType = 'NAQD' | 'KARTA' | 'ARALASH';
+export type PaymentType = 'NAQD' | 'KARTA' | 'ARALASH' | 'ONLINE';
 export type SaleStatus = 'COMPLETED' | 'CANCELLED';
 export type ExpenseCategory = 'ARENDA' | 'KOMMUNAL' | 'OYLIK' | 'TRANSPORT' | 'BOSHQA';
 
@@ -17,7 +17,10 @@ export interface Category {
   name: string;
   icon?: string;
   isActive: boolean;
+  visibleInShop: boolean;
 }
+
+export type ProductFormat = 'PHYSICAL' | 'PDF';
 
 export interface Product {
   id: string;
@@ -34,6 +37,8 @@ export interface Product {
   minAlert: number;
   unit: string;
   isActive: boolean;
+  format: ProductFormat;
+  pdfFile?: string;
   createdAt: string;
 }
 
@@ -65,6 +70,30 @@ export interface CartItem {
   quantity: number;
 }
 
+export type OrderStatus = 'PENDING' | 'CONFIRMED' | 'REJECTED';
+
+export interface OrderItem {
+  product: string;
+  name: string;
+  quantity: number;
+  unitPrice: number;
+  totalPrice: number;
+  format: ProductFormat;
+}
+
+export interface Order {
+  id: string;
+  customer: { id: string; name: string; phone: string; address?: string } | string;
+  totalAmount: number;
+  status: OrderStatus;
+  customerNote?: string;
+  deliveryAddress?: string;
+  paymentProofImage: string;
+  rejectionReason?: string;
+  items: OrderItem[];
+  createdAt: string;
+}
+
 export interface Expense {
   id: string;
   title: string;
@@ -74,6 +103,12 @@ export interface Expense {
   date: string;
   createdBy: { id: string; name: string } | string;
   createdAt: string;
+}
+
+export interface Settings {
+  bankCardNumber: string;
+  bankCardHolder?: string;
+  paymentPhone: string;
 }
 
 export interface DashboardStats {

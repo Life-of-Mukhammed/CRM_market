@@ -20,7 +20,9 @@ const navItems: NavItem[] = [
   { href: '/direktor/mahsulotlar', label: 'Маҳсулотлар', icon: '📦' },
   { href: '/direktor/kategoriyalar', label: 'Категориялар', icon: '🏷️' },
   { href: '/direktor/savdo', label: 'Барча савдолар', icon: '💰' },
+  { href: '/direktor/online-buyurtmalar', label: 'Онлайн буюртмалар', icon: '🌐' },
   { href: '/direktor/xarajatlar', label: 'Харажатлар', icon: '💸' },
+  { href: '/direktor/sozlamalar', label: 'Созламалар', icon: '⚙️' },
 ];
 
 export function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -89,6 +91,18 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
             );
           })}
         </nav>
+
+        {/* Shop link */}
+        <div className="px-3 pb-3">
+          <a
+            href={process.env.NEXT_PUBLIC_SHOP_URL || 'http://localhost:3001'}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn-accent w-full flex items-center justify-center gap-2 py-2.5 text-sm"
+          >
+            <span>🌐</span> Сайтга ўтиш
+          </a>
+        </div>
 
         {/* User */}
         <div className="p-3 border-t border-gray-100 dark:border-dark-700">

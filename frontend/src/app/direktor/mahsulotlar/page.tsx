@@ -27,6 +27,8 @@ const schema = z.object({
   quantity: z.number().optional(),
   minAlert: z.number().optional(),
   image: z.string().optional(),
+  format: z.enum(['PHYSICAL', 'PDF']).default('PHYSICAL'),
+  pdfFile: z.string().optional(),
 });
 
 type FormData = z.infer<typeof schema>;
@@ -68,6 +70,8 @@ export default function MahsulotlarPage() {
   const salePrice = watch('salePrice') || 0;
   const { profit, percent } = calcProfit(salePrice, costPrice);
   const currentImage = watch('image');
+  const format = watch('format');
+  const currentPdf = watch('pdfFile');
 
   const imageSearchMutation = useMutation({
     mutationFn: (query: string) => productsApi.imageSearch(query).then((r) => r.data),
@@ -93,6 +97,26 @@ export default function MahsulotlarPage() {
       toast.error(msg);
     },
   });
+
+  const uploadPdfMutation = useMutation({
+    mutationFn: (dataUrl: string) => productsApi.uploadPdf(dataUrl).then((r) => r.data as { url: string }),
+    onSuccess: (data) => {
+      setValue('pdfFile', data.url);
+      toast.success('PDF юкланди');
+    },
+    onError: (err: unknown) => {
+      const msg = (err as { response?: { data?: { error?: string } } })?.response?.data?.error || 'PDF юклашда хатолик';
+      toast.error(msg);
+    },
+  });
+
+  const handlePdfFileSelect = (file: File) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') uploadPdfMutation.mutate(reader.result);
+    };
+    reader.readAsDataURL(file);
+  };
 
   const handleAutoImage = () => {
     const name = watch('name');
@@ -149,13 +173,15 @@ export default function MahsulotlarPage() {
     setValue('unit', product.unit);
     setValue('quantity', product.quantity);
     setValue('image', product.image || '');
+    setValue('format', product.format || 'PHYSICAL');
+    setValue('pdfFile', product.pdfFile || '');
     setImageCandidates([]);
     setModalOpen(true);
   };
 
   const openNew = () => {
     setEditProduct(null);
-    reset({ unit: 'дона', quantity: 1, category: categoriesList[0]?.id || '' });
+    reset({ unit: 'дона', quantity: 1, category: categoriesList[0]?.id || '', format: 'PHYSICAL' });
     setImageCandidates([]);
     setModalOpen(true);
   };
@@ -256,7 +282,14 @@ export default function MahsulotlarPage() {
                               )}
                             </div>
                             <div>
-                              <p className="font-semibold text-sm text-gray-900 dark:text-white">{product.name}</p>
+                              <p className="font-semibold text-sm text-gray-900 dark:text-white flex items-center gap-1.5">
+                                {product.name}
+                                {product.format === 'PDF' && (
+                                  <span className="badge bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400">
+                                    📄 PDF
+                                  </span>
+                                )}
+                              </p>
                               <p className="text-xs text-gray-400">{product.brand || product.author || ''}</p>
                               {product.barcode && <p className="text-xs text-gray-400 font-mono">{product.barcode}</p>}
                             </div>
@@ -440,6 +473,49 @@ export default function MahsulotlarPage() {
                 </p>
               )}
             </div>
+
+            <div className="sm:col-span-2">
+              <label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 block">Турi</label>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setValue('format', 'PHYSICAL')}
+                  className={cn('flex-1 py-2.5 rounded-xl border-2 text-sm font-semibold transition-all',
+                    format !== 'PDF' ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/20 text-primary-700' : 'border-gray-200 dark:border-dark-600 text-gray-500')}
+                >
+                  📦 Жисмоний
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setValue('format', 'PDF')}
+                  className={cn('flex-1 py-2.5 rounded-xl border-2 text-sm font-semibold transition-all',
+                    format === 'PDF' ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/20 text-primary-700' : 'border-gray-200 dark:border-dark-600 text-gray-500')}
+                >
+                  📄 PDF (электрон)
+                </button>
+              </div>
+            </div>
+
+            {format === 'PDF' && (
+              <div className="sm:col-span-2">
+                <label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 block">PDF файл *</label>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="file"
+                    accept="application/pdf"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) handlePdfFileSelect(file);
+                    }}
+                    className="input"
+                  />
+                  {uploadPdfMutation.isPending && <span className="text-sm text-gray-400 shrink-0">Юкланмоқда...</span>}
+                </div>
+                {currentPdf && !uploadPdfMutation.isPending && (
+                  <p className="text-xs text-green-600 mt-1">✓ PDF юкланган</p>
+                )}
+              </div>
+            )}
 
             <div className="sm:col-span-2">
               <label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 block">Расм (ихтиёрий)</label>

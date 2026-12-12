@@ -4,6 +4,7 @@ export interface ICategory extends Document {
   name: string;
   icon?: string;
   isActive: boolean;
+  visibleInShop: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -13,6 +14,7 @@ const categorySchema = new Schema<ICategory>(
     name: { type: String, required: true, unique: true, trim: true },
     icon: { type: String, trim: true },
     isActive: { type: Boolean, default: true },
+    visibleInShop: { type: Boolean, default: false },
   },
   { timestamps: true }
 );

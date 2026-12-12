@@ -6,6 +6,7 @@ import { authenticate } from '../middleware/auth';
 const categorySchema = z.object({
   name: z.string().min(1),
   icon: z.string().optional(),
+  visibleInShop: z.boolean().optional(),
 });
 
 export async function categoryRoutes(app: FastifyInstance) {

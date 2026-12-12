@@ -30,6 +30,7 @@ export default function DirektorSavdo() {
     NAQD: 'bg-green-100 text-green-700',
     KARTA: 'bg-blue-100 text-blue-700',
     ARALASH: 'bg-purple-100 text-purple-700',
+    ONLINE: 'bg-accent-100 text-accent-700',
   };
 
   const kassirName = (sale: Sale) => typeof sale.kassir === 'string' ? '—' : sale.kassir.name;

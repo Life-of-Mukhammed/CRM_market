@@ -13,6 +13,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 const schema = z.object({
   name: z.string().min(1, 'Ном киритилиши шарт'),
   icon: z.string().optional(),
+  visibleInShop: z.boolean().optional(),
 });
 
 type FormData = z.infer<typeof schema>;
@@ -70,12 +71,13 @@ export default function KategoriyalarPage() {
     setEditCategory(category);
     setValue('name', category.name);
     setValue('icon', category.icon || '');
+    setValue('visibleInShop', category.visibleInShop);
     setModalOpen(true);
   };
 
   const openNew = () => {
     setEditCategory(null);
-    reset({ name: '', icon: '' });
+    reset({ name: '', icon: '', visibleInShop: false });
     setModalOpen(true);
   };
 
@@ -115,6 +117,11 @@ export default function KategoriyalarPage() {
                   <div className="flex items-center gap-3">
                     <span className="text-2xl">{cat.icon || '📦'}</span>
                     <span className="font-semibold text-gray-900 dark:text-white">{cat.name}</span>
+                    {cat.visibleInShop && (
+                      <span className="badge bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400">
+                        🌐 Онлайн дўконда
+                      </span>
+                    )}
                   </div>
                   <div className="flex gap-3">
                     <button onClick={() => openEdit(cat)} className="text-xs text-primary-600 hover:underline font-medium">
@@ -170,6 +177,12 @@ export default function KategoriyalarPage() {
               ))}
             </div>
           </div>
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input {...register('visibleInShop')} type="checkbox" className="w-5 h-5 rounded border-gray-300 text-primary-600" />
+            <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
+              Онлайн дўконда кўрсатиш
+            </span>
+          </label>
         </form>
       </Modal>
 

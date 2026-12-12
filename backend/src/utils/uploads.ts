@@ -33,3 +33,27 @@ export async function saveDataUrlImage(dataUrl: string): Promise<string> {
   });
   return blob.url;
 }
+
+const MAX_PDF_BYTES = 20 * 1024 * 1024; // 20MB decoded
+
+// Same rationale as saveDataUrlImage: no persistent local disk on serverless,
+// so ebook PDFs go straight to Vercel Blob and only the short public URL is
+// stored on the product.
+export async function savePdfFile(dataUrl: string): Promise<string> {
+  const match = /^data:application\/pdf;base64,(.+)$/.exec(dataUrl);
+  if (!match) {
+    throw new Error('Файл формати нотўғри (фақат PDF)');
+  }
+  const [, base64] = match;
+  const buffer = Buffer.from(base64, 'base64');
+  if (buffer.length > MAX_PDF_BYTES) {
+    throw new Error('Файл ҳажми жуда катта (макс. 20MB)');
+  }
+
+  const filename = `${crypto.randomUUID()}.pdf`;
+  const blob = await put(filename, buffer, {
+    access: 'public',
+    contentType: 'application/pdf',
+  });
+  return blob.url;
+}

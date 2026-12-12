@@ -46,8 +46,27 @@ export function getPaymentLabel(type: string): string {
     NAQD: 'Нақд пул',
     KARTA: 'Банк карта',
     ARALASH: 'Аралаш',
+    ONLINE: 'Онлайн буюртма',
   };
   return labels[type] || type;
+}
+
+export function getOrderStatusLabel(status: string): string {
+  const labels: Record<string, string> = {
+    PENDING: 'Кутилмоқда',
+    CONFIRMED: 'Тасдиқланди',
+    REJECTED: 'Рад этилди',
+  };
+  return labels[status] || status;
+}
+
+export function getOrderStatusColor(status: string): string {
+  const colors: Record<string, string> = {
+    PENDING: 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400',
+    CONFIRMED: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400',
+    REJECTED: 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400',
+  };
+  return colors[status] || 'bg-gray-100 text-gray-800';
 }
 
 export function getRoleLabel(role: string): string {

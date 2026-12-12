@@ -1,5 +1,7 @@
 import { Schema, model, Document, Types } from 'mongoose';
 
+export type ProductFormat = 'PHYSICAL' | 'PDF';
+
 export interface IProduct extends Document {
   name: string;
   category: Types.ObjectId;
@@ -14,6 +16,8 @@ export interface IProduct extends Document {
   minAlert: number;
   unit: string;
   isActive: boolean;
+  format: ProductFormat;
+  pdfFile?: string;
   createdBy?: Types.ObjectId;
   createdAt: Date;
   updatedAt: Date;
@@ -34,6 +38,8 @@ const productSchema = new Schema<IProduct>(
     minAlert: { type: Number, default: 3 },
     unit: { type: String, default: 'дона' },
     isActive: { type: Boolean, default: true },
+    format: { type: String, enum: ['PHYSICAL', 'PDF'], default: 'PHYSICAL' },
+    pdfFile: { type: String, trim: true },
     createdBy: { type: Schema.Types.ObjectId, ref: 'User' },
   },
   { timestamps: true }
