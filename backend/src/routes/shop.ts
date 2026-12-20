@@ -281,11 +281,12 @@ export async function shopRoutes(app: FastifyInstance) {
       if (!product || !product.isActive) {
         return reply.status(400).send({ error: `Маҳсулот топилмади: ${item.productId}` });
       }
-      if (product.quantity < item.quantity) {
-        return reply.status(400).send({ error: `"${product.name}" учун омборда етарли маҳсулот йўқ` });
+      if (product.format !== 'PDF') {
+        if (product.quantity < item.quantity) {
+          return reply.status(400).send({ error: `"${product.name}" учун омборда етарли маҳсулот йўқ` });
+        }
+        hasPhysical = true;
       }
-
-      if (product.format !== 'PDF') hasPhysical = true;
 
       const totalPrice = product.salePrice * item.quantity;
       totalAmount += totalPrice;

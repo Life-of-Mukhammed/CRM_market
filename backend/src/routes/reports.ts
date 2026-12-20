@@ -39,8 +39,14 @@ export async function reportsRoutes(app: FastifyInstance) {
     const products = await Product.find({}, 'costPrice');
     for (const p of products) productCostMap.set(p.id, p.costPrice);
 
-    // Value of everything currently sitting in stock (active products only)
-    const stockProducts = await Product.find({ isActive: true }, 'quantity costPrice salePrice');
+    // Value of everything currently sitting in stock (active, physical products
+    // only — PDF ebooks have no real stock count, their `quantity` is just a
+    // placeholder so they always show as available, so they'd wildly inflate
+    // this otherwise).
+    const stockProducts = await Product.find(
+      { isActive: true, format: { $ne: 'PDF' } },
+      'quantity costPrice salePrice'
+    );
     let stockValueCost = 0;
     let stockValueSale = 0;
     for (const p of stockProducts) {

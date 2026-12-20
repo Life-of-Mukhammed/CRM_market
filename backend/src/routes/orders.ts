@@ -51,12 +51,16 @@ export async function orderRoutes(app: FastifyInstance) {
           if (!product || !product.isActive) {
             throw new Error(`Маҳсулот топилмади: ${item.name}`);
           }
-          if (product.quantity < item.quantity) {
-            throw new Error(`"${product.name}" учун омборда етарли маҳсулот йўқ`);
+          // PDF ebooks are an unlimited digital good — their `quantity` is
+          // just a placeholder so they always show as available, not a real
+          // stock count to check or deduct from.
+          if (product.format !== 'PDF') {
+            if (product.quantity < item.quantity) {
+              throw new Error(`"${product.name}" учун омборда етарли маҳсулот йўқ`);
+            }
+            product.quantity -= item.quantity;
+            await product.save({ session });
           }
-
-          product.quantity -= item.quantity;
-          await product.save({ session });
 
           const totalPrice = product.salePrice * item.quantity;
           totalAmount += totalPrice;
