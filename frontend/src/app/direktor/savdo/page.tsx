@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { sales as salesApi } from '@/lib/api';
 import { Sale } from '@/types';
 import { formatMoney, formatDateTime, getPaymentLabel } from '@/lib/utils';
+import { formatQty, formatUnitPrice } from '@/lib/units';
 import { Modal } from '@/components/ui/Modal';
 import { Receipt } from '@/components/pos/Receipt';
 
@@ -177,7 +178,7 @@ export default function DirektorSavdo() {
                   <div key={i} className="flex justify-between text-sm">
                     <div>
                       <p className="font-medium text-gray-800 dark:text-gray-200">{item.name}</p>
-                      <p className="text-gray-400 text-xs">{item.quantity} × {formatMoney(item.unitPrice)}</p>
+                      <p className="text-gray-400 text-xs">{formatQty(item.quantity, item.unit)} × {formatUnitPrice(item.unitPrice)}</p>
                     </div>
                     <span className="font-bold text-gray-900 dark:text-white">{formatMoney(item.totalPrice)}</span>
                   </div>

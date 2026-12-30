@@ -7,6 +7,7 @@ export interface ISaleItem {
   product: Types.ObjectId;
   name: string;
   quantity: number;
+  unit?: string;
   unitPrice: number;
   discount: number;
   totalPrice: number;
@@ -31,7 +32,8 @@ const saleItemSchema = new Schema<ISaleItem>(
   {
     product: { type: Schema.Types.ObjectId, ref: 'Product', required: true },
     name: { type: String, required: true },
-    quantity: { type: Number, required: true, min: 0.01 },
+    quantity: { type: Number, required: true, min: 0.001 },
+    unit: { type: String },
     unitPrice: { type: Number, required: true, min: 0 },
     discount: { type: Number, default: 0, min: 0 },
     totalPrice: { type: Number, required: true, min: 0 },

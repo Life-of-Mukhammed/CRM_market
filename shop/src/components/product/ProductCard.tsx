@@ -2,7 +2,8 @@
 import Link from 'next/link';
 import toast from 'react-hot-toast';
 import { PublicProduct } from '@/types';
-import { formatMoney, cn } from '@/lib/utils';
+import { cn } from '@/lib/utils';
+import { formatUnitPrice, isWeightUnit } from '@/lib/units';
 import { useCartStore } from '@/lib/cartStore';
 
 export function ProductCard({ product }: { product: PublicProduct }) {
@@ -25,7 +26,7 @@ export function ProductCard({ product }: { product: PublicProduct }) {
         )}
         <p className="font-semibold text-gray-900 text-sm leading-tight line-clamp-2">{product.name}</p>
         <p className="text-xs text-gray-400 line-clamp-1">{product.brand || product.author || ''}</p>
-        <p className="font-black text-primary-700 text-base mt-1">{formatMoney(product.salePrice)}</p>
+        <p className="font-black text-primary-700 text-base mt-1">{formatUnitPrice(product.salePrice)}{isWeightUnit(product.unit) && ` / ${product.unit}`}</p>
       </Link>
 
       {product.format === 'PDF' && (

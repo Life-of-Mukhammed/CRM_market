@@ -46,6 +46,7 @@ export interface SaleItem {
   product: string;
   name: string;
   quantity: number;
+  unit?: string;
   unitPrice: number;
   discount: number;
   totalPrice: number;
@@ -76,6 +77,7 @@ export interface OrderItem {
   product: string;
   name: string;
   quantity: number;
+  unit?: string;
   unitPrice: number;
   totalPrice: number;
   format: ProductFormat;
@@ -126,6 +128,7 @@ export interface DashboardStats {
     id: string;
     name: string;
     quantity: number;
+    unit?: string;
     revenue: number;
     profit: number;
   }[];

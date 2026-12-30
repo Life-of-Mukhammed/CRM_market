@@ -6,6 +6,7 @@ import { Product } from '../models/Product';
 import { Sale, ISaleItem } from '../models/Sale';
 import { authenticate } from '../middleware/auth';
 import { generateSaleNumber } from './sales';
+import { convertQty, lineTotal, roundQty } from '../utils/units';
 
 export async function orderRoutes(app: FastifyInstance) {
   app.get('/', { preHandler: [authenticate] }, async (request) => {
@@ -51,23 +52,25 @@ export async function orderRoutes(app: FastifyInstance) {
           if (!product || !product.isActive) {
             throw new Error(`Маҳсулот топилмади: ${item.name}`);
           }
+          const quantity = roundQty(convertQty(item.quantity, item.unit, product.unit));
           // PDF ebooks are an unlimited digital good — their `quantity` is
           // just a placeholder so they always show as available, not a real
           // stock count to check or deduct from.
           if (product.format !== 'PDF') {
-            if (product.quantity < item.quantity) {
+            if (product.quantity < quantity) {
               throw new Error(`"${product.name}" учун омборда етарли маҳсулот йўқ`);
             }
-            product.quantity -= item.quantity;
+            product.quantity = roundQty(product.quantity - quantity);
             await product.save({ session });
           }
 
-          const totalPrice = product.salePrice * item.quantity;
+          const totalPrice = lineTotal(product.salePrice, quantity);
           totalAmount += totalPrice;
           saleItems.push({
             product: product._id,
             name: product.name,
-            quantity: item.quantity,
+            quantity,
+            unit: product.unit,
             unitPrice: product.salePrice,
             discount: 0,
             totalPrice,

@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { CartItem, PublicProduct } from '@/types';
+import { qtyStep, roundQty } from '@/lib/units';
 
 interface CartState {
   items: CartItem[];
@@ -14,12 +15,12 @@ export const useCartStore = create<CartState>()(
   persist(
     (set, get) => ({
       items: [],
-      add: (product, qty = 1) => {
+      add: (product, qty = product.unit === 'кг' ? 1 : qtyStep(product.unit)) => {
         const existing = get().items.find((i) => i.product.id === product.id);
         if (existing) {
           set({
             items: get().items.map((i) =>
-              i.product.id === product.id ? { ...i, quantity: i.quantity + qty } : i
+              i.product.id === product.id ? { ...i, quantity: roundQty(i.quantity + qty) } : i
             ),
           });
           return;

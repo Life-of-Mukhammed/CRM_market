@@ -4,7 +4,8 @@ import { useQuery } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { shopProducts } from '@/lib/api';
 import { PublicProduct } from '@/types';
-import { formatMoney, cn } from '@/lib/utils';
+import { cn } from '@/lib/utils';
+import { formatUnitPrice, isWeightUnit } from '@/lib/units';
 import { useCartStore } from '@/lib/cartStore';
 
 export default function ProductDetailPage() {
@@ -57,7 +58,7 @@ export default function ProductDetailPage() {
           </div>
           <h1 className="text-2xl font-black text-gray-900 mb-1">{product.name}</h1>
           <p className="text-gray-400 mb-4">{product.brand || product.author || ''}</p>
-          <p className="text-3xl font-black text-primary-700 mb-4">{formatMoney(product.salePrice)}</p>
+          <p className="text-3xl font-black text-primary-700 mb-4">{formatUnitPrice(product.salePrice)}{isWeightUnit(product.unit) && ` / ${product.unit}`}</p>
           {product.description && <p className="text-gray-600 mb-6">{product.description}</p>}
 
           {!product.inStock && (

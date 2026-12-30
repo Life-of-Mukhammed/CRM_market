@@ -8,6 +8,7 @@ import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tansta
 import { products as productsApi, categories as categoriesApi } from '@/lib/api';
 import { Product, Category } from '@/types';
 import { formatMoney, calcProfit, getCategoryIcon, getCategoryName, cn } from '@/lib/utils';
+import { UNITS, convertPrice, convertQty, formatUnitPrice, isWeightUnit } from '@/lib/units';
 import { useDebounce } from '@/lib/useDebounce';
 import toast from 'react-hot-toast';
 import { useForm } from 'react-hook-form';
@@ -71,6 +72,7 @@ export default function MahsulotlarPage() {
   const { profit, percent } = calcProfit(salePrice, costPrice);
   const currentImage = watch('image');
   const format = watch('format');
+  const unit = watch('unit') || 'дона';
   const currentPdf = watch('pdfFile');
 
   const imageSearchMutation = useMutation({
@@ -161,6 +163,18 @@ export default function MahsulotlarPage() {
     },
   });
 
+  // Switching кг ↔ грамм keeps the same goods at the same value: stock and
+  // prices already typed in are converted along with the unit.
+  const changeUnit = (next: string) => {
+    if (isWeightUnit(unit) && isWeightUnit(next)) {
+      const quantity = watch('quantity');
+      if (quantity) setValue('quantity', convertQty(quantity, unit, next));
+      if (costPrice) setValue('costPrice', convertPrice(costPrice, unit, next));
+      if (salePrice) setValue('salePrice', convertPrice(salePrice, unit, next));
+    }
+    setValue('unit', next);
+  };
+
   const openEdit = (product: Product) => {
     setEditProduct(product);
     setValue('name', product.name);
@@ -199,7 +213,6 @@ export default function MahsulotlarPage() {
   };
 
   const productsList: Product[] = productsData?.products || [];
-  const units = ['дона', 'мл', 'кг', 'қути'];
 
   return (
     <DashboardLayout>
@@ -301,13 +314,13 @@ export default function MahsulotlarPage() {
                           </span>
                         </td>
                         <td className="px-4 py-3 text-right text-sm text-gray-600 dark:text-gray-400">
-                          {formatMoney(product.costPrice)}
+                          {formatUnitPrice(product.costPrice)}
                         </td>
                         <td className="px-4 py-3 text-right font-bold text-gray-900 dark:text-white text-sm">
-                          {formatMoney(product.salePrice)}
+                          {formatUnitPrice(product.salePrice)}
                         </td>
                         <td className="px-4 py-3 text-right">
-                          <p className="text-sm font-bold text-green-600">{formatMoney(p)}</p>
+                          <p className="text-sm font-bold text-green-600">{formatUnitPrice(p)}</p>
                           <p className="text-xs text-green-500">{pct}%</p>
                         </td>
                         <td className="px-4 py-3 text-center">
@@ -415,10 +428,11 @@ export default function MahsulotlarPage() {
             </div>
 
             <div>
-              <label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 block">Таннарх *</label>
+              <label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 block">Таннарх (1 {unit}) *</label>
               <input
                 {...register('costPrice', { valueAsNumber: true })}
                 type="number"
+                step="any"
                 className="input"
                 placeholder="0"
               />
@@ -426,14 +440,20 @@ export default function MahsulotlarPage() {
             </div>
 
             <div>
-              <label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 block">Сотув нархи *</label>
+              <label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 block">Сотув нархи (1 {unit}) *</label>
               <input
                 {...register('salePrice', { valueAsNumber: true })}
                 type="number"
+                step="any"
                 className="input"
                 placeholder="0"
               />
               {errors.salePrice && <p className="text-red-500 text-xs mt-1">{errors.salePrice.message}</p>}
+              {unit === 'грамм' && salePrice > 0 && (
+                <p className="text-xs text-gray-400 mt-1">
+                  1 кг = {formatMoney(convertPrice(salePrice, 'грамм', 'кг'))}
+                </p>
+              )}
             </div>
 
             {/* Profit display */}
@@ -441,7 +461,7 @@ export default function MahsulotlarPage() {
               <div className="sm:col-span-2 p-3 rounded-xl bg-green-50 dark:bg-green-900/20 flex gap-6">
                 <div>
                   <p className="text-xs text-gray-500">Фойда суммаси</p>
-                  <p className="font-black text-green-600">{formatMoney(profit)}</p>
+                  <p className="font-black text-green-600">{formatUnitPrice(profit)}</p>
                 </div>
                 <div>
                   <p className="text-xs text-gray-500">Фойда фоизи</p>
@@ -450,20 +470,31 @@ export default function MahsulotlarPage() {
               </div>
             )}
 
-            <div>
+            <div className="sm:col-span-2">
               <label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 block">Ўлчов бирлиги</label>
-              <select {...register('unit')} className="input">
-                {units.map((u) => <option key={u} value={u}>{u}</option>)}
-              </select>
+              <div className="flex flex-wrap gap-2">
+                {UNITS.map((u) => (
+                  <button
+                    key={u}
+                    type="button"
+                    onClick={() => changeUnit(u)}
+                    className={cn('flex-1 py-2.5 px-3 rounded-xl border-2 text-sm font-semibold transition-all',
+                      unit === u ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/20 text-primary-700' : 'border-gray-200 dark:border-dark-600 text-gray-500')}
+                  >
+                    {u}
+                  </button>
+                ))}
+              </div>
             </div>
 
             <div>
               <label className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-1 block">
-                {editProduct ? 'Миқдор (омборда)' : 'Бошланғич миқдор'}
+                {editProduct ? 'Миқдор (омборда)' : 'Бошланғич миқдор'}, {unit}
               </label>
               <input
                 {...register('quantity', { valueAsNumber: true })}
                 type="number"
+                step="any"
                 className="input"
                 placeholder="0"
               />

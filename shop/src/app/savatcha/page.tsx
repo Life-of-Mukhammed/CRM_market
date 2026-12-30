@@ -2,11 +2,13 @@
 import Link from 'next/link';
 import { useCartStore } from '@/lib/cartStore';
 import { formatMoney } from '@/lib/utils';
+import { formatUnitPrice, lineTotal, qtyStep, roundQty } from '@/lib/units';
+import { QtyInput } from '@/components/cart/QtyInput';
 import { EmptyState } from '@/components/ui/EmptyState';
 
 export default function SavatchaPage() {
   const { items, updateQty, remove } = useCartStore();
-  const total = items.reduce((sum, i) => sum + i.product.salePrice * i.quantity, 0);
+  const total = items.reduce((sum, i) => sum + lineTotal(i.product.salePrice, i.quantity), 0);
 
   if (items.length === 0) {
     return (
@@ -30,17 +32,21 @@ export default function SavatchaPage() {
           <div key={item.product.id} className="p-4 flex items-start justify-between gap-3">
             <div className="flex-1 min-w-0">
               <p className="font-semibold text-gray-900 text-sm">{item.product.name}</p>
-              <p className="text-xs text-gray-400">{formatMoney(item.product.salePrice)} / {item.product.unit}</p>
+              <p className="text-xs text-gray-400">{formatUnitPrice(item.product.salePrice)} / {item.product.unit}</p>
               <div className="flex items-center gap-2 mt-2">
                 <button
-                  onClick={() => updateQty(item.product.id, item.quantity - 1)}
+                  onClick={() => updateQty(item.product.id, roundQty(item.quantity - qtyStep(item.product.unit)))}
                   className="w-7 h-7 rounded-lg bg-gray-100 flex items-center justify-center text-gray-600 hover:bg-gray-200 font-bold"
                 >
                   −
                 </button>
-                <span className="w-8 text-center font-bold text-sm">{item.quantity}</span>
+                <QtyInput
+                  quantity={item.quantity}
+                  unit={item.product.unit}
+                  onChange={(qty) => updateQty(item.product.id, qty)}
+                />
                 <button
-                  onClick={() => updateQty(item.product.id, item.quantity + 1)}
+                  onClick={() => updateQty(item.product.id, roundQty(item.quantity + qtyStep(item.product.unit)))}
                   className="w-7 h-7 rounded-lg bg-gray-100 flex items-center justify-center text-gray-600 hover:bg-gray-200 font-bold"
                 >
                   +
@@ -49,7 +55,7 @@ export default function SavatchaPage() {
             </div>
             <div className="text-right">
               <p className="font-bold text-gray-900 text-sm mb-2">
-                {formatMoney(item.product.salePrice * item.quantity)}
+                {formatMoney(lineTotal(item.product.salePrice, item.quantity))}
               </p>
               <button onClick={() => remove(item.product.id)} className="text-xs text-gray-400 hover:text-red-500">
                 Олиб ташлаш

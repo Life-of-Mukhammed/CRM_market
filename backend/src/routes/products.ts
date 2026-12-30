@@ -2,6 +2,8 @@ import { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import mongoose from 'mongoose';
 import { Product } from '../models/Product';
+import { Sale } from '../models/Sale';
+import { Order } from '../models/Order';
 import { authenticate } from '../middleware/auth';
 import { saveDataUrlImage, savePdfFile } from '../utils/uploads';
 
@@ -203,6 +205,21 @@ export async function productRoutes(app: FastifyInstance) {
     const { id } = request.params as { id: string };
     const parsed = productSchema.partial().safeParse(request.body);
     if (!parsed.success) return reply.status(400).send({ error: "Нотўғри маълумот" });
+
+    // Older sales/orders were saved without a unit. Before a product's unit
+    // changes, stamp them with the one they were made in, so reports and
+    // pending orders keep reading "2" as 2 кг and not 2 грамм.
+    if (parsed.data.unit) {
+      const current = await Product.findById(id, 'unit');
+      if (current && current.unit !== parsed.data.unit) {
+        const stamp = { $set: { 'items.$[item].unit': current.unit } };
+        const arrayFilters = [{ 'item.product': current._id, 'item.unit': { $exists: false } }];
+        await Promise.all([
+          Sale.updateMany({ 'items.product': current._id }, stamp, { arrayFilters }),
+          Order.updateMany({ 'items.product': current._id }, stamp, { arrayFilters }),
+        ]);
+      }
+    }
 
     const product = await Product.findByIdAndUpdate(id, parsed.data, { new: true }).populate(
       'category',

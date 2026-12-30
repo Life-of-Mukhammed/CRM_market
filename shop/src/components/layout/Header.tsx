@@ -8,10 +8,11 @@ import { getCustomer, clearAuth } from '@/lib/auth';
 import { shopOrders } from '@/lib/api';
 import { Customer, Order } from '@/types';
 import { formatMoney, formatDateTime, getOrderStatusLabel, getOrderStatusColor, cn } from '@/lib/utils';
+import { isWeightUnit } from '@/lib/units';
 
 export function Header() {
   const router = useRouter();
-  const itemCount = useCartStore((s) => s.items.reduce((sum, i) => sum + i.quantity, 0));
+  const itemCount = useCartStore((s) => s.items.reduce((sum, i) => sum + (isWeightUnit(i.product.unit) ? 1 : i.quantity), 0));
   const [menuOpen, setMenuOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [search, setSearch] = useState('');
