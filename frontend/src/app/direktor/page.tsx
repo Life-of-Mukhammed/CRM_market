@@ -5,6 +5,7 @@ import { StatCard } from '@/components/ui/StatCard';
 import { useQuery } from '@tanstack/react-query';
 import { reports } from '@/lib/api';
 import { formatMoney } from '@/lib/utils';
+import { formatQty } from '@/lib/units';
 import {
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip,
   ResponsiveContainer, BarChart, Bar, LabelList,
@@ -312,7 +313,7 @@ export default function DirektorDashboard() {
                     </td>
                     <td className="px-4 py-3 font-semibold text-sm text-gray-900 dark:text-white">{p.name}</td>
                     <td className="px-4 py-3 text-right text-sm text-gray-600 dark:text-gray-400">
-                      {p.quantity.toFixed(1)}
+                      {formatQty(p.quantity, p.unit)}
                     </td>
                     <td className="px-4 py-3 text-right font-bold text-sm text-primary-700 dark:text-primary-400">
                       {formatMoney(p.revenue)}

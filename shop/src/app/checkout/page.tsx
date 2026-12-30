@@ -8,6 +8,7 @@ import { useCartStore } from '@/lib/cartStore';
 import { shopOrders, shopSettings } from '@/lib/api';
 import { ShopSettings } from '@/types';
 import { formatMoney } from '@/lib/utils';
+import { formatQty, lineTotal } from '@/lib/units';
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -35,7 +36,7 @@ export default function CheckoutPage() {
 
   if (!checked) return null;
 
-  const total = items.reduce((sum, i) => sum + i.product.salePrice * i.quantity, 0);
+  const total = items.reduce((sum, i) => sum + lineTotal(i.product.salePrice, i.quantity), 0);
   const hasPhysical = items.some((i) => i.product.format !== 'PDF');
 
   if (items.length === 0) {
@@ -75,7 +76,7 @@ export default function CheckoutPage() {
     setSubmitting(true);
     try {
       await shopOrders.create({
-        items: items.map((i) => ({ productId: i.product.id, quantity: i.quantity })),
+        items: items.map((i) => ({ productId: i.product.id, quantity: i.quantity, unit: i.product.unit })),
         customerNote: note || undefined,
         deliveryAddress: hasPhysical ? deliveryAddress : undefined,
         paymentProofImage: proofPreview,
@@ -98,8 +99,8 @@ export default function CheckoutPage() {
       <div className="card p-4 mb-4 divide-y divide-gray-50">
         {items.map((item) => (
           <div key={item.product.id} className="py-2 flex justify-between text-sm">
-            <span className="text-gray-700">{item.product.name} × {item.quantity}</span>
-            <span className="font-semibold text-gray-900">{formatMoney(item.product.salePrice * item.quantity)}</span>
+            <span className="text-gray-700">{item.product.name} × {formatQty(item.quantity, item.product.unit)}</span>
+            <span className="font-semibold text-gray-900">{formatMoney(lineTotal(item.product.salePrice, item.quantity))}</span>
           </div>
         ))}
       </div>

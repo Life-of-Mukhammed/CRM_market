@@ -3,10 +3,12 @@ import { useState, useCallback, useEffect } from 'react';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { BarcodeScanner } from '@/components/scanner/BarcodeScanner';
 import { PaymentModal } from '@/components/pos/PaymentModal';
+import { QtyInput } from '@/components/pos/QtyInput';
 import { Receipt } from '@/components/pos/Receipt';
 import { products as productsApi, sales as salesApi, categories as categoriesApi } from '@/lib/api';
 import { Product, CartItem, Sale, PaymentType, Category } from '@/types';
 import { formatMoney, getCategoryIcon } from '@/lib/utils';
+import { formatQty, formatUnitPrice, isWeightUnit, lineTotal, qtyStep, roundQty } from '@/lib/units';
 import { useDebounce } from '@/lib/useDebounce';
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
@@ -93,22 +95,24 @@ export default function KassirPOS() {
 
   const addToCart = useCallback(
     (product: Product) => {
+      // First tap adds 1 кг / 100 г / 1 дона, capped at what's left in stock.
+      const step = product.unit === 'кг' ? 1 : qtyStep(product.unit);
       setCart((prev) => {
         const existing = prev.find((i) => i.product.id === product.id);
         if (existing) {
           if (existing.quantity >= product.quantity) {
-            toast.error(`Омборда фақат ${product.quantity} дона мавжуд`);
+            toast.error(`Омборда фақат ${formatQty(product.quantity, product.unit)} мавжуд`);
             return prev;
           }
           return prev.map((i) =>
-            i.product.id === product.id ? { ...i, quantity: i.quantity + 1 } : i
+            i.product.id === product.id ? { ...i, quantity: Math.min(roundQty(i.quantity + step), product.quantity) } : i
           );
         }
         if (product.quantity <= 0) {
           toast.error("Бу маҳсулот омборда йўқ");
           return prev;
         }
-        return [...prev, { product, quantity: 1 }];
+        return [...prev, { product, quantity: Math.min(step, product.quantity) }];
       });
     },
     [setCart]
@@ -158,7 +162,7 @@ export default function KassirPOS() {
     [addToCart]
   );
 
-  const total = cart.reduce((sum, item) => sum + item.product.salePrice * item.quantity, 0);
+  const total = cart.reduce((sum, item) => sum + lineTotal(item.product.salePrice, item.quantity), 0);
   const finalAmount = total - discount;
 
   const handlePaymentSubmit = async (payData: { paymentType: PaymentType; note?: string }) => {
@@ -166,6 +170,7 @@ export default function KassirPOS() {
       items: cart.map((i) => ({
         productId: i.product.id,
         quantity: i.quantity,
+        unit: i.product.unit,
       })),
       discount,
       paymentType: payData.paymentType,
@@ -322,14 +327,15 @@ export default function KassirPOS() {
                         {product.brand || product.author || ''}
                       </p>
                       <p className="font-black text-primary-700 dark:text-primary-400 text-sm mt-1">
-                        {formatMoney(product.salePrice)}
+                        {formatUnitPrice(product.salePrice)}
+                        {isWeightUnit(product.unit) && ` / ${product.unit}`}
                       </p>
                       <p className="text-xs text-gray-400 mt-0.5">
-                        Омбор: {stock} {product.unit}
+                        Омбор: {formatQty(stock, product.unit)}
                       </p>
 
                       {cartItem && (
-                        <span className="absolute top-2 right-2 w-5 h-5 bg-primary-600 text-white text-xs font-bold rounded-full flex items-center justify-center">
+                        <span className="absolute top-2 right-2 min-w-5 h-5 px-1 bg-primary-600 text-white text-xs font-bold rounded-full flex items-center justify-center">
                           {cartItem.quantity}
                         </span>
                       )}
@@ -480,30 +486,29 @@ export default function KassirPOS() {
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <button
-                          onClick={() => updateQty(item.product.id, item.quantity - 1)}
+                          onClick={() => updateQty(item.product.id, roundQty(item.quantity - qtyStep(item.product.unit)))}
                           className="w-7 h-7 rounded-lg bg-gray-100 dark:bg-dark-700 flex items-center justify-center text-gray-600 hover:bg-gray-200 font-bold"
                         >
                           −
                         </button>
-                        <input
-                          type="number"
-                          value={item.quantity}
-                          onChange={(e) => updateQty(item.product.id, Number(e.target.value))}
-                          className="w-12 text-center text-sm font-bold border border-gray-200 dark:border-dark-600 rounded-lg py-1 bg-transparent dark:text-white"
+                        <QtyInput
+                          quantity={item.quantity}
+                          unit={item.product.unit}
+                          onChange={(qty) => updateQty(item.product.id, qty)}
                         />
                         <button
-                          onClick={() => updateQty(item.product.id, item.quantity + 1)}
+                          onClick={() => updateQty(item.product.id, roundQty(item.quantity + qtyStep(item.product.unit)))}
                           className="w-7 h-7 rounded-lg bg-gray-100 dark:bg-dark-700 flex items-center justify-center text-gray-600 hover:bg-gray-200 font-bold"
                         >
                           +
                         </button>
                       </div>
                       <span className="font-bold text-gray-900 dark:text-white text-sm">
-                        {formatMoney(item.product.salePrice * item.quantity)}
+                        {formatMoney(lineTotal(item.product.salePrice, item.quantity))}
                       </span>
                     </div>
                     <p className="text-xs text-gray-400 mt-1">
-                      {formatMoney(item.product.salePrice)} / {item.product.unit}
+                      {formatUnitPrice(item.product.salePrice)} / {item.product.unit}
                     </p>
                   </div>
                 ))}

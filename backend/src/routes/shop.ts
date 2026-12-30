@@ -8,6 +8,7 @@ import { Customer } from '../models/Customer';
 import { Order, IOrderItem } from '../models/Order';
 import { Sale } from '../models/Sale';
 import { getOrCreateSettings } from '../models/Settings';
+import { convertQty, lineTotal, roundQty } from '../utils/units';
 import { authenticateCustomer } from '../middleware/auth';
 import { CustomerJWTPayload } from '../types/index';
 import { saveDataUrlImage } from '../utils/uploads';
@@ -66,7 +67,9 @@ const loginSchema = z.object({
 
 const orderItemSchema = z.object({
   productId: z.string(),
-  quantity: z.number().min(0.01),
+  quantity: z.number().min(0.001),
+  // Unit the client's quantity is in — its cart may predate a кг/грамм switch.
+  unit: z.string().optional(),
 });
 
 const createOrderSchema = z.object({
@@ -281,19 +284,21 @@ export async function shopRoutes(app: FastifyInstance) {
       if (!product || !product.isActive) {
         return reply.status(400).send({ error: `Маҳсулот топилмади: ${item.productId}` });
       }
+      const quantity = roundQty(convertQty(item.quantity, item.unit, product.unit));
       if (product.format !== 'PDF') {
-        if (product.quantity < item.quantity) {
+        if (product.quantity < quantity) {
           return reply.status(400).send({ error: `"${product.name}" учун омборда етарли маҳсулот йўқ` });
         }
         hasPhysical = true;
       }
 
-      const totalPrice = product.salePrice * item.quantity;
+      const totalPrice = lineTotal(product.salePrice, quantity);
       totalAmount += totalPrice;
       items.push({
         product: product._id,
         name: product.name,
-        quantity: item.quantity,
+        quantity,
+        unit: product.unit,
         unitPrice: product.salePrice,
         totalPrice,
         format: product.format,

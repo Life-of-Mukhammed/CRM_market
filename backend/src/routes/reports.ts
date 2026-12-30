@@ -2,7 +2,9 @@ import { FastifyInstance } from 'fastify';
 import { Sale } from '../models/Sale';
 import { Product } from '../models/Product';
 import { Expense } from '../models/Expense';
+import { ISaleItem } from '../models/Sale';
 import { authenticate } from '../middleware/auth';
+import { convertQty, roundQty } from '../utils/units';
 
 export async function reportsRoutes(app: FastifyInstance) {
   app.get('/dashboard', { preHandler: [authenticate] }, async (request) => {
@@ -35,9 +37,16 @@ export async function reportsRoutes(app: FastifyInstance) {
       Expense.find({ date: { $gte: startDate, $lte: endDate } }),
     ]);
 
-    const productCostMap = new Map<string, number>();
-    const products = await Product.find({}, 'costPrice');
-    for (const p of products) productCostMap.set(p.id, p.costPrice);
+    const productMap = new Map<string, { costPrice: number; unit: string }>();
+    const products = await Product.find({}, 'costPrice unit');
+    for (const p of products) productMap.set(p.id, { costPrice: p.costPrice, unit: p.unit });
+
+    // costPrice is per the product's current unit, which may have been switched
+    // between кг and грамм since the sale.
+    const itemQty = (item: ISaleItem) =>
+      convertQty(item.quantity, item.unit, productMap.get(item.product.toString())?.unit);
+    const itemCost = (item: ISaleItem) =>
+      (productMap.get(item.product.toString())?.costPrice || 0) * itemQty(item);
 
     // Value of everything currently sitting in stock (active, physical products
     // only — PDF ebooks have no real stock count, their `quantity` is just a
@@ -58,7 +67,7 @@ export async function reportsRoutes(app: FastifyInstance) {
     const totalCost = sales.reduce((sum, sale) => {
       return (
         sum +
-        sale.items.reduce((s, item) => s + (productCostMap.get(item.product.toString()) || 0) * item.quantity, 0)
+        sale.items.reduce((s, item) => s + itemCost(item), 0)
       );
     }, 0);
     const grossProfit = totalRevenue - totalCost;
@@ -66,13 +75,19 @@ export async function reportsRoutes(app: FastifyInstance) {
     const netProfit = grossProfit - totalExpenses;
 
     // Top products
-    const productStats = new Map<string, { name: string; quantity: number; revenue: number; profit: number }>();
+    const productStats = new Map<string, { name: string; quantity: number; unit?: string; revenue: number; profit: number }>();
     for (const sale of sales) {
       for (const item of sale.items) {
         const key = item.product.toString();
-        const existing = productStats.get(key) || { name: item.name, quantity: 0, revenue: 0, profit: 0 };
-        const cost = (productCostMap.get(key) || 0) * item.quantity;
-        existing.quantity += item.quantity;
+        const existing = productStats.get(key) || {
+          name: item.name,
+          unit: productMap.get(key)?.unit ?? item.unit,
+          quantity: 0,
+          revenue: 0,
+          profit: 0,
+        };
+        const cost = itemCost(item);
+        existing.quantity = roundQty(existing.quantity + itemQty(item));
         existing.revenue += item.totalPrice;
         existing.profit += item.totalPrice - cost;
         productStats.set(key, existing);
@@ -109,7 +124,7 @@ export async function reportsRoutes(app: FastifyInstance) {
       const key = sale.createdAt.toISOString().split('T')[0];
       if (chartData[key]) {
         const saleCost = sale.items.reduce(
-          (s, item) => s + (productCostMap.get(item.product.toString()) || 0) * item.quantity,
+          (s, item) => s + itemCost(item),
           0
         );
         chartData[key].revenue += sale.finalAmount;

@@ -4,12 +4,15 @@ import mongoose from 'mongoose';
 import { Sale, ISaleItem } from '../models/Sale';
 import { Product } from '../models/Product';
 import { authenticate } from '../middleware/auth';
+import { convertQty, lineTotal, roundQty } from '../utils/units';
 
 const PaymentTypes = ['NAQD', 'KARTA', 'ARALASH'] as const;
 
 const saleItemSchema = z.object({
   productId: z.string(),
-  quantity: z.number().min(0.01),
+  quantity: z.number().min(0.001),
+  // Unit the client's quantity is in — its cart may predate a кг/грамм switch.
+  unit: z.string().optional(),
 });
 
 const createSaleSchema = z.object({
@@ -46,22 +49,24 @@ export async function salesRoutes(app: FastifyInstance) {
           if (!product || !product.isActive) {
             throw new Error(`Маҳсулот топилмади: ${item.productId}`);
           }
-          if (product.quantity < item.quantity) {
+          const quantity = roundQty(convertQty(item.quantity, item.unit, product.unit));
+          if (product.quantity < quantity) {
             throw new Error(`"${product.name}" учун омборда етарли маҳсулот йўқ`);
           }
 
-          const totalPrice = product.salePrice * item.quantity;
+          const totalPrice = lineTotal(product.salePrice, quantity);
           totalAmount += totalPrice;
           items.push({
             product: product._id,
             name: product.name,
-            quantity: item.quantity,
+            quantity,
+            unit: product.unit,
             unitPrice: product.salePrice,
             discount: 0,
             totalPrice,
           });
 
-          product.quantity -= item.quantity;
+          product.quantity = roundQty(product.quantity - quantity);
           await product.save({ session });
         }
 

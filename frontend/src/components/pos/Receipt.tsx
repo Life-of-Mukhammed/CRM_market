@@ -1,6 +1,7 @@
 'use client';
 import { Sale } from '@/types';
 import { formatMoney, formatDateTime, getPaymentLabel } from '@/lib/utils';
+import { formatQty, formatUnitPrice } from '@/lib/units';
 import { Modal } from '@/components/ui/Modal';
 
 interface ReceiptProps {
@@ -37,7 +38,7 @@ export function Receipt({ sale, open, onClose }: ReceiptProps) {
             <div key={i} className="mb-2">
               <div className="text-gray-800 dark:text-gray-200 font-medium">{item.name}</div>
               <div className="flex justify-between text-gray-600 dark:text-gray-400 pl-2">
-                <span>{item.quantity} x {formatMoney(item.unitPrice)}</span>
+                <span>{formatQty(item.quantity, item.unit)} x {formatUnitPrice(item.unitPrice)}</span>
                 <span className="font-semibold text-gray-800 dark:text-gray-200">{formatMoney(item.totalPrice)}</span>
               </div>
             </div>
@@ -93,7 +94,7 @@ export function Receipt({ sale, open, onClose }: ReceiptProps) {
               <div key={i} className="mb-1">
                 <div>{item.name}</div>
                 <div className="flex justify-between pl-2">
-                  <span>{item.quantity} x {formatMoney(item.unitPrice)}</span>
+                  <span>{formatQty(item.quantity, item.unit)} x {formatUnitPrice(item.unitPrice)}</span>
                   <span>{formatMoney(item.totalPrice)}</span>
                 </div>
               </div>

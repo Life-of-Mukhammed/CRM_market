@@ -38,6 +38,7 @@ export interface OrderItem {
   product: string;
   name: string;
   quantity: number;
+  unit?: string;
   unitPrice: number;
   totalPrice: number;
   format: ProductFormat;

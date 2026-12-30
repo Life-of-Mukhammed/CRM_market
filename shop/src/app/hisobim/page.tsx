@@ -7,6 +7,7 @@ import { isAuthenticated, getCustomer, clearAuth } from '@/lib/auth';
 import { shopOrders } from '@/lib/api';
 import { Order } from '@/types';
 import { formatMoney, formatDateTime, getOrderStatusLabel, getOrderStatusColor, cn } from '@/lib/utils';
+import { formatQty } from '@/lib/units';
 import { EmptyState } from '@/components/ui/EmptyState';
 
 export default function HisobimPage() {
@@ -73,7 +74,7 @@ export default function HisobimPage() {
               <div className="text-sm text-gray-600 mb-2">
                 {order.items.map((item) => (
                   <div key={item.product} className="flex flex-wrap items-center justify-between gap-y-1 gap-x-2">
-                    <span className="min-w-0 break-words">{item.name} × {item.quantity}</span>
+                    <span className="min-w-0 break-words">{item.name} × {formatQty(item.quantity, item.unit)}</span>
                     <div className="flex items-center gap-2 shrink-0 ml-auto">
                       <span>{formatMoney(item.totalPrice)}</span>
                       {order.status === 'CONFIRMED' && item.format === 'PDF' && (

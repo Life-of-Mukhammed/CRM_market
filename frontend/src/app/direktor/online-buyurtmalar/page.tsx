@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { orders as ordersApi } from '@/lib/api';
 import { Order, OrderStatus } from '@/types';
 import { formatMoney, formatDateTime, getOrderStatusLabel, getOrderStatusColor, cn } from '@/lib/utils';
+import { formatQty, formatUnitPrice } from '@/lib/units';
 import { Modal } from '@/components/ui/Modal';
 import toast from 'react-hot-toast';
 
@@ -227,7 +228,7 @@ export default function OnlineBuyurtmalar() {
                           <span className="badge bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400">📄 PDF</span>
                         )}
                       </p>
-                      <p className="text-gray-400 text-xs">{item.quantity} × {formatMoney(item.unitPrice)}</p>
+                      <p className="text-gray-400 text-xs">{formatQty(item.quantity, item.unit)} × {formatUnitPrice(item.unitPrice)}</p>
                     </div>
                     <span className="font-bold text-gray-900 dark:text-white">{formatMoney(item.totalPrice)}</span>
                   </div>
